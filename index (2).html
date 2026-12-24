@@ -1,0 +1,212 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Trainingsprotokoll</title>
+<meta name="claude:search" content="Ein Trainingstagebuch, in dem man Übungen mit Sätzen, Wiederholungen und Gewicht einträgt. Ein Diagramm zeigt die Steigerung nach Tagen oder Monaten. Schlichter Workout-Tracker fürs Handy.">
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;600&family=Barlow+Condensed:wght@700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#eef1f4;--card:#fff;--ink:#14202e;--mute:#5b6b7d;--line:#d5dce4;--blue:#1d5fd1;--on:#fff;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#10161e;--card:#19222d;--ink:#e8eef5;--mute:#94a5b8;--line:#2c3947;--blue:#5b96ff;--on:#08101c;color-scheme:dark}}
+:root[data-theme=dark]{--bg:#10161e;--card:#19222d;--ink:#e8eef5;--mute:#94a5b8;--line:#2c3947;--blue:#5b96ff;--on:#08101c;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 Barlow,system-ui,sans-serif}
+main{max-width:560px;margin:auto;padding:16px}
+h1,h2{font-family:"Barlow Condensed",system-ui,sans-serif;margin:0 0 10px}
+h1{font-size:2.2rem}h2{font-size:1.4rem}
+section{background:var(--card);border-radius:12px;padding:16px;margin-bottom:14px}
+label{display:block;color:var(--mute);font-size:.9rem;margin-bottom:8px}
+input,select,button{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px;min-width:0}
+label input,label select{display:block;width:100%;margin-top:2px}
+button{cursor:pointer}
+.pri{background:var(--blue);border-color:var(--blue);color:var(--on);font-weight:600;width:100%}
+.row{display:flex;gap:8px}.row>*{flex:1}
+#sets{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}
+#sets input{width:72px;text-align:center;border-bottom:4px solid var(--blue)}
+.tabs button[aria-pressed=true]{background:var(--ink);color:var(--card)}
+.tabs{margin-bottom:8px}
+svg{width:100%;height:auto;display:block}
+svg text{fill:var(--mute);font-size:11px}
+li{display:flex;justify-content:space-between;gap:8px;align-items:center;border-top:1px solid var(--line);padding:8px 0}
+ul{list-style:none;margin:0;padding:0}
+small{color:var(--mute);display:block}
+#status{color:var(--mute);font-size:.85rem}
+button{min-height:48px;touch-action:manipulation}
+#ex button{padding:8px 2px;font-weight:600}
+#ex [aria-pressed=true]{background:var(--blue);border-color:var(--blue);color:var(--on)}
+#chips{display:flex;gap:6px;margin:12px 0}
+#chips span{flex:1;text-align:center;border:1px solid var(--line);border-radius:8px;padding:8px 0}
+#chips .done{background:var(--blue);color:var(--on)}
+.step{display:flex;align-items:center;justify-content:space-between;margin:8px 0}
+.step button{width:72px;height:64px;font-size:2rem}
+.step output{font:700 4rem/1 "Barlow Condensed",sans-serif;text-align:center}
+.step.kg button{height:48px;font-size:1.4rem}
+#save{min-height:68px;font-size:1.25rem}
+#undo{width:100%;margin-top:8px}
+#timer{position:fixed;inset:0;background:var(--bg);z-index:9;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:20px;padding:24px}
+#timer[hidden]{display:none}
+#timer svg{width:min(75vw,300px)}
+#timer svg text{fill:var(--ink);font:700 56px "Barlow Condensed",sans-serif}
+#timer .row{width:100%;max-width:360px}
+</style>
+</head>
+<body>
+<main>
+<h1>Trainingsprotokoll</h1>
+<section>
+<div class="row" id="ex"><button>Kniebeugen</button><button>Liegestütze</button><button>Klimmzüge</button></div>
+<div id="chips"></div>
+<p id="plan"></p>
+<div class="step"><button id="minus" aria-label="Eine Wiederholung weniger">−</button><output id="reps"></output><button id="plus" aria-label="Eine Wiederholung mehr">+</button></div>
+<button class="pri" id="save">Satz abgeschlossen</button>
+<div class="step kg"><button id="kgm" aria-label="Weniger Zusatzgewicht">−</button><span id="kg"></span><button id="kgp" aria-label="Mehr Zusatzgewicht">+</button></div>
+<button id="undo">Letzten Satz zurücknehmen</button>
+<p id="msg" role="status"></p>
+</section>
+<div id="timer" hidden role="dialog" aria-label="Pause">
+<h2>Pause</h2>
+<svg viewBox="0 0 200 200"><circle cx="100" cy="100" r="90" fill="none" style="stroke:var(--line)" stroke-width="12"/><circle id="ring" cx="100" cy="100" r="90" fill="none" style="stroke:var(--blue)" stroke-width="12" stroke-linecap="round" stroke-dasharray="565.5" transform="rotate(-90 100 100)"/><text id="clock" x="100" y="120" text-anchor="middle"></text></svg>
+<p id="next"></p>
+<div class="row"><button id="more">+30 s</button><button class="pri" id="skip">Weiter</button></div>
+</div>
+<section>
+<h2>Steigerung</h2>
+<label>Übung<select id="pick"><option>Kniebeugen</option><option>Liegestütze</option><option>Klimmzüge</option></select></label>
+<div class="row tabs" id="metric"><button data-v="reps" aria-pressed="true">Wiederholungen</button><button data-v="max">Höchste Last</button><button data-v="vol">Volumen</button></div>
+<div class="row tabs" id="span"><button data-v="day" aria-pressed="true">Tage</button><button data-v="month">Monate</button></div>
+<div id="chart"></div>
+</section>
+<section><h2>Verlauf</h2><ul id="log"></ul></section>
+<section><h2>Einstellungen</h2><label>Körpergewicht (kg)<input id="bw" type="number" min="0" step="0.5" inputmode="decimal"></label>
+<label>Maximalsatz Kniebeugen<input data-max="Kniebeugen" type="number" min="0" inputmode="numeric"></label>
+<label>Maximalsatz Liegestütze<input data-max="Liegestütze" type="number" min="0" inputmode="numeric"></label>
+<label>Maximalsatz Klimmzüge<input data-max="Klimmzüge" type="number" min="0" inputmode="numeric"></label><small id="bwmsg" role="status"></small></section>
+<p id="status">Speicher wird geladen …</p>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const KEY="training-log";
+let data=[],metric="reps",span="day",col=null,ready=false,bw=0,max={},ex="Liegestütze",reps=0,kg=0,queue=Promise.resolve(),end=0,total=1,tick,audio;
+const load=e=>(e.bw||bw)+(e.kg||0);
+const day=()=>{const d=new Date();return new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10)};
+const curId=()=>"s-"+day()+"-"+ex;
+const cur=()=>data.find(e=>e.id===curId());
+const targets=()=>[.5,.6,.5,.5,.6].map(f=>Math.max(1,Math.round((max[ex]||10)*f)));
+function showSettings(){if(document.activeElement!==$("bw"))$("bw").value=bw||"";document.querySelectorAll("[data-max]").forEach(i=>{if(document.activeElement!==i)i.value=max[i.dataset.max]||""})}
+function write(id,val){
+ if(!col){try{localStorage.setItem(KEY,JSON.stringify(data));localStorage.setItem(KEY+"-set",JSON.stringify({bw,max}))}catch(e){$("msg").textContent="Nur bis zum Schließen der Seite gespeichert."}return}
+ queue=queue.then(()=>val?col.doc(id).set(val):col.doc(id).delete()).catch(()=>{$("msg").textContent="Speichern fehlgeschlagen. Bitte Verbindung prüfen."});
+}
+const saveSettings=()=>write("settings",{bw,max:{...max}});
+function view(){
+ const done=cur()?.sets||[],t=targets(),n=done.length;
+ [...$("ex").children].forEach(b=>b.setAttribute("aria-pressed",b.textContent===ex));
+ $("chips").replaceChildren(...Array.from({length:Math.max(5,n)},(_,i)=>{const c=el("span",i<n?done[i]:i===4?"max":t[i]);if(i<n)c.className="done";return c}));
+ reps=t[Math.min(n,4)];$("reps").textContent=reps;
+ $("kg").textContent="Zusatzgewicht: "+kg+" kg";
+ $("undo").hidden=!n;
+ $("plan").textContent=!max[ex]?"Tragen Sie unten Ihren Maximalsatz ein. Bis dahin rechne ich mit 10.":n>=5?"Training komplett. Weitere Sätze sind optional.":n===4?"Satz 5: so viele wie möglich. Mindestens "+t[4]+".":"Satz "+(n+1)+" von 5: "+t[n]+" Wiederholungen";
+}
+function pickEx(name){ex=name;const last=data.filter(e=>e.ex===ex).sort((a,b)=>a.date.localeCompare(b.date)).pop();kg=last?.kg||0;view()}
+function rest(){
+ total=ex==="Klimmzüge"?150:90;end=Date.now()+total*1000;
+ $("next").textContent="Als Nächstes: "+reps+(cur().sets.length===4?" oder mehr (Maximalsatz)":" Wiederholungen");
+ $("timer").hidden=false;clearInterval(tick);tick=setInterval(count,250);count();
+}
+function stop(){clearInterval(tick);$("timer").hidden=true}
+function count(){
+ const left=Math.max(0,Math.ceil((end-Date.now())/1000));
+ $("clock").textContent=Math.floor(left/60)+":"+String(left%60).padStart(2,"0");
+ $("ring").style.strokeDashoffset=565.5*(1-Math.min(1,left/total));
+ if(!left){navigator.vibrate?.([300,150,300]);try{const o=audio.createOscillator();o.connect(audio.destination);o.start();o.stop(audio.currentTime+.4)}catch(e){}stop()}
+}
+$("ex").onclick=ev=>{if(ev.target.tagName==="BUTTON")pickEx(ev.target.textContent)};
+$("plus").onclick=()=>$("reps").textContent=++reps;
+$("minus").onclick=()=>$("reps").textContent=reps=Math.max(0,reps-1);
+$("kgp").onclick=()=>{kg+=2.5;view()};
+$("kgm").onclick=()=>{kg=Math.max(0,kg-2.5);view()};
+$("more").onclick=()=>{end+=30000;total+=30;count()};
+$("skip").onclick=stop;
+function el(t,text){const e=document.createElement(t);e.textContent=text;return e}
+const sum=a=>a.reduce((x,y)=>x+y,0);
+const fmt=d=>d.split("-").reverse().join(".");
+function local(){try{localStorage.setItem(KEY,JSON.stringify(data));return true}catch(e){return false}}
+function render(){
+ chart();view();
+ const rows=[...data].sort((a,b)=>b.date.localeCompare(a.date)).slice(0,30).map(e=>{
+  const li=el("li",""),d=el("div",e.ex),b=el("button","Löschen");
+  d.append(el("small",fmt(e.date)+", "+e.sets.length+" Sätze: "+e.sets.join(" / ")+(e.kg?", +"+e.kg+" kg Zusatz":", ohne Zusatzgewicht")));
+  b.onclick=()=>{if(b.textContent==="Löschen"){b.textContent="Wirklich löschen?";return}remove(e.id)};
+  li.append(d,b);return li});
+ $("log").replaceChildren(...(rows.length?rows:[el("li","Noch kein Training gespeichert.")]));
+}
+function chart(){
+ const g={};
+ const items=data.filter(e=>e.ex===$("pick").value);
+ if(metric!=="reps"&&items.some(e=>!(e.bw||bw))){$("chart").replaceChildren(el("p","Bitte unten in den Einstellungen Ihr Körpergewicht eingeben."));return}
+ items.forEach(e=>{
+  const k=span==="day"?e.date:e.date.slice(0,7);
+  const v=metric==="reps"?sum(e.sets):metric==="max"?load(e):sum(e.sets)*load(e);
+  g[k]=metric==="max"?Math.max(g[k]||0,v):(g[k]||0)+v});
+ const keys=Object.keys(g).sort().slice(-12);
+ if(!keys.length){$("chart").replaceChildren(el("p","Speichern Sie ein Training, dann erscheint hier das Diagramm."));return}
+ const top=Math.max(...keys.map(k=>g[k]),1),w=360/keys.length;
+ let s='<svg viewBox="0 0 360 190" role="img" aria-label="Steigerung">';
+ keys.forEach((k,i)=>{const h=g[k]/top*140,x=i*w+w*.15,c=i*w+w/2;
+  const p=k.split("-"),lab=span==="day"?p[2]+"."+p[1]:p[1]+"/"+p[0].slice(2);
+  s+=`<rect x="${x}" y="${165-h}" width="${w*.7}" height="${h}" rx="3" style="fill:var(--blue)"/><text x="${c}" y="${159-h}" text-anchor="middle">${Math.round(g[k]*10)/10}</text><text x="${c}" y="182" text-anchor="middle" style="font-size:${keys.length>8?8:11}px">${lab}</text>`});
+ $("chart").innerHTML=s+"</svg>";
+}
+for(const id of["metric","span"])$(id).onclick=ev=>{const v=ev.target.dataset.v;if(!v)return;
+ if(id==="metric")metric=v;else span=v;
+ [...$(id).children].forEach(b=>b.setAttribute("aria-pressed",b.dataset.v===v));chart()};
+$("pick").onchange=chart;
+function remove(id){data=data.filter(e=>e.id!==id);write(id);render()}
+$("save").onclick=()=>{
+ if(!ready){$("msg").textContent="Der Speicher lädt noch. Bitte kurz warten.";return}
+ if(!reps)return;
+ try{audio=audio||new AudioContext();audio.resume()}catch(e){}
+ const old=cur(),sets=[...(old?.sets||[]),reps],entry={ex,date:day(),sets,kg,bw},m=max[ex]||0;
+ if(old?.prevMax!==undefined)entry.prevMax=old.prevMax;
+ let note="";
+ if(sets.length===5&&m){
+  const nm=Math.max(reps,reps>=Math.ceil(m*.8)?m+1:m);
+  if(nm>m){entry.prevMax=m;max[ex]=nm;saveSettings();showSettings();note="Stark. Nächste Vorgabe basiert auf "+nm+"."}
+ }
+ const id=curId();data=data.filter(e=>e.id!==id).concat({id,...entry});write(id,entry);
+ $("pick").value=ex;render();$("msg").textContent=note;
+ if(sets.length<5)rest();
+};
+$("undo").onclick=()=>{
+ const old=cur();if(!old)return;
+ const {id,prevMax,...entry}=old;entry.sets=old.sets.slice(0,-1);
+ if(prevMax!==undefined){max[ex]=prevMax;saveSettings();showSettings()}
+ data=data.filter(e=>e.id!==id);
+ if(entry.sets.length){data.push({id,...entry});write(id,entry)}else write(id);
+ $("msg").textContent="";render();
+};
+function changeSettings(){
+ if(!ready){$("bwmsg").textContent="Der Speicher lädt noch. Bitte erneut eingeben.";return}
+ bw=Math.max(0,+$("bw").value||0);
+ document.querySelectorAll("[data-max]").forEach(i=>max[i.dataset.max]=Math.max(0,Math.round(+i.value||0)));
+ saveSettings();view();chart();$("bwmsg").textContent="Gespeichert.";
+}
+document.querySelectorAll("#bw,[data-max]").forEach(i=>i.onchange=changeSettings);
+function useLocal(){
+ try{data=JSON.parse(localStorage.getItem(KEY))||[];const st=JSON.parse(localStorage.getItem(KEY+"-set"))||{};bw=st.bw||0;max=st.max||{}}catch(e){data=[]}
+ ready=true;$("status").textContent="Daten werden nur in diesem Browser gespeichert.";showSettings();render();pickEx(ex);
+}
+(async()=>{
+ try{
+  const db=window.claude&&await claude.use("db"),user=db&&await claude.use("user"),uid=user&&await user.id();
+  if(!uid)return useLocal();
+  col=db.collection("data/users/"+uid);
+  col.onSnapshot(s=>{data=s.docs.filter(d=>d.id!=="settings").map(d=>({id:d.id,...d.data()}));const st=s.docs.find(d=>d.id==="settings");const v=st?st.data():{};bw=v.bw||0;max={...v.max};showSettings();const first=!ready;ready=true;if(first)pickEx(ex);$("status").textContent="Daten werden in Ihrem Konto gespeichert.";render()},
+   ()=>{$("status").textContent="Speicher nicht erreichbar. Bitte Seite neu laden."});
+ }catch(e){col=null;useLocal()}
+})();
+render();
+</script>
+</body>
+</html>
